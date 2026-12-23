@@ -21,10 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'order
         if (!$prod) {
             $errors[] = 'Produkt nicht gefunden.';
         } else {
-            $sku = trim((string)($prod['sku'] ?? ''));
-            if ($sku === '') {
-                $sku = trim((string)($prod['slug'] ?? ''));
-            }
+            $skuMap = [
+                'synapsesp-starter-pack'   => 'SL-ESP-001',
+                'synaps-dsp-sample-pack-v1' => 'SL-SMP-002',
+            ];
+            $slug = trim((string)($prod['slug'] ?? ''));
+            $sku = $skuMap[$slug] ?? $slug;
 
             if ($sku === '') {
                 $errors[] = 'Produkt-SKU fehlt.';
