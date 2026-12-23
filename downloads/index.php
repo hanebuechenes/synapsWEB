@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../assets/layout.php';
+require_once __DIR__ . '/../../private/lib/orders_client.php';
 
 $user = current_user();
 $errors = [];
@@ -13,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'order
         $errors[] = 'Bitte zuerst einloggen oder registrieren, um Downloads zu bestellen/freizuschalten.';
     } else {
         $productId = (int)($_POST['product_id'] ?? 0);
-        $stmt = db()->prepare('SELECT id, title, price_cents FROM products WHERE id = :id AND is_active = 1 LIMIT 1');
+        $stmt = db()->prepare('SELECT id, slug, title, price_cents FROM products WHERE id = :id AND is_active = 1 LIMIT 1');
         $stmt->execute([':id' => $productId]);
         $prod = $stmt->fetch();
 
@@ -22,49 +23,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'order
         } else {
             $priceCents = (int)$prod['price_cents'];
             $isFree = ($priceCents === 0);
-            $status = $isFree ? 'paid' : 'pending';
-            $paidAt = $isFree ? date('Y-m-d H:i:s') : null;
-            $orderNo = 'SL-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-            $dlToken = bin2hex(random_bytes(24));
+            $userId = (string)($user['brain_user_id'] ?? $user['id'] ?? '');
+            $email  = (string)($user['email'] ?? '');
+            $bearer = isset($_SESSION['brain_token']) && is_string($_SESSION['brain_token'])
+                ? $_SESSION['brain_token']
+                : null;
 
-            $pdo = db();
-            $pdo->beginTransaction();
-            try {
-                $insOrder = $pdo->prepare('
-                    INSERT INTO orders (order_number, user_id, total_cents, currency, payment_method, status, paid_at)
-                    VALUES (:order_no, :uid, :total, :curr, :method, :status, :paid_at)
-                ');
-                $insOrder->execute([
-                    ':order_no' => $orderNo,
-                    ':uid'      => (int)$user['id'],
-                    ':total'    => $priceCents,
-                    ':curr'     => 'EUR',
-                    ':method'   => $isFree ? 'free' : 'manual_transfer',
-                    ':status'   => $status,
-                    ':paid_at'  => $paidAt,
-                ]);
-                $orderId = (int)$pdo->lastInsertId();
+            $items = [[
+                'product_id' => (int)$prod['id'],
+                'slug'       => (string)($prod['slug'] ?? ''),
+                'quantity'   => 1,
+            ]];
 
-                $insItem = $pdo->prepare('
-                    INSERT INTO order_items (order_id, product_id, price_cents, download_token, max_downloads)
-                    VALUES (:oid, :pid, :price, :token, 10)
-                ');
-                $insItem->execute([
-                    ':oid'   => $orderId,
-                    ':pid'   => (int)$prod['id'],
-                    ':price' => $priceCents,
-                    ':token' => $dlToken,
-                ]);
-                $pdo->commit();
+            $res = synaps_checkout_order($userId, $email, $items, $isFree, $bearer);
 
+            if (!empty($res['ok'])) {
+                $orderNum = (string)($res['data']['order']['order_number'] ?? '');
                 if ($isFree) {
                     $messages[] = 'Download freigeschaltet! Du findest ihn jetzt in deinem Konto unter "Meine Bestellungen & Downloads".';
                 } else {
-                    $messages[] = 'Bestellung ' . $orderNo . ' angelegt (Status: pending). Nach Zahlungseingang wird der Download freigeschaltet.';
+                    $messages[] = 'Bestellung ' . ($orderNum !== '' ? $orderNum . ' ' : '') . 'angelegt (Status: pending). Nach Zahlungseingang wird der Download freigeschaltet.';
                 }
-            } catch (Throwable $e) {
-                $pdo->rollBack();
-                $errors[] = 'Fehler beim Anlegen der Bestellung.';
+            } else {
+                $detail = (string)($res['error'] ?? ($res['data']['error'] ?? ''));
+                error_log(sprintf(
+                    'synaps_checkout_order failed status=%s detail=%s user=%s product=%d',
+                    (string)($res['status'] ?? '?'),
+                    $detail,
+                    $userId,
+                    $productId
+                ));
+                $errors[] = 'Fehler beim Anlegen der Bestellung.' . ($detail !== '' ? ' (' . $detail . ')' : '');
             }
         }
     }
