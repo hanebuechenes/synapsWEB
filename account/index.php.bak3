@@ -1,0 +1,355 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../assets/layout.php';
+
+$messages = [];
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = (string)($_POST['action'] ?? '');
+    if (!verify_csrf($_POST['csrf_token'] ?? null)) {
+        $errors[] = 'Ungültiges Sicherheitstoken (CSRF). Bitte Seite neu laden.';
+    } else {
+        if ($action === 'register') {
+            $email = strtolower(trim((string)($_POST['email'] ?? '')));
+            $pass  = (string)($_POST['password'] ?? '');
+            $name  = trim((string)($_POST['display_name'] ?? ''));
+
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $errors[] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+            }
+            if (strlen($pass) < 10) {
+                $errors[] = 'Das Passwort muss mindestens 10 Zeichen lang sein.';
+            }
+            if ($name === '') {
+                $errors[] = 'Bitte einen Anzeigenamen oder vollen Namen angeben.';
+            }
+
+            if (!$errors) {
+                $chk = db()->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+                $chk->execute([':email' => $email]);
+                if ($chk->fetch()) {
+                    $errors[] = 'Für diese E-Mail-Adresse existiert bereits ein Konto.';
+                } else {
+                    $ins = db()->prepare('
+                        INSERT INTO users (email, password_hash, display_name)
+                        VALUES (:email, :hash, :name)
+                    ');
+                    $ins->execute([
+                        ':email' => $email,
+                        ':hash'  => password_hash($pass, PASSWORD_DEFAULT),
+                        ':name'  => $name,
+                    ]);
+                    session_regenerate_id(true);
+                    $_SESSION['user_id'] = (int)db()->lastInsertId();
+                    header('Location: /account/?registered=1');
+                    exit;
+                }
+            }
+        } elseif ($action === 'login') {
+            $email = strtolower(trim((string)($_POST['email'] ?? '')));
+            $pass  = (string)($_POST['password'] ?? '');
+
+            $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = :email LIMIT 1');
+            $stmt->execute([':email' => $email]);
+            $row = $stmt->fetch();
+
+            $brainOk = false;
+            $brainBase = rtrim((string)(getenv('SYNAPS_BRAIN_URL') ?: 'http://127.0.0.1:18787'), '/');
+            $kid = (string)(getenv('SYNAPS_PROXY_KEY_ID') ?: '');
+            $sec = (string)(getenv('SYNAPS_PROXY_SECRET') ?: '');
+            if ($kid !== '' && $sec !== '' && function_exists('curl_init')) {
+                $path = '/v1/auth/login';
+                $body = json_encode(['identifier' => $email, 'password' => $pass], JSON_THROW_ON_ERROR);
+                $ts = (string)time();
+                $nonce = bin2hex(random_bytes(16));
+                $sig = hash_hmac('sha256', implode("\n", ['POST', $path, $ts, $nonce, hash('sha256', $body)]), $sec);
+                $ch = curl_init($brainBase . $path);
+                curl_setopt_array($ch, [
+                    CURLOPT_POST => true,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 6,
+                    CURLOPT_CONNECTTIMEOUT => 3,
+                    CURLOPT_POSTFIELDS => $body,
+                    CURLOPT_HTTPHEADER => [
+                        'Accept: application/json',
+                        'Content-Type: application/json',
+                        'X-Synaps-Key-Id: ' . $kid,
+                        'X-Synaps-Timestamp: ' . $ts,
+                        'X-Synaps-Nonce: ' . $nonce,
+                        'X-Synaps-Signature: ' . $sig,
+                    ],
+                ]);
+                $raw = curl_exec($ch);
+                $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if ($raw !== false && $code === 200) {
+                    $b = json_decode($raw, true);
+                    if (!empty($b['ok']) && !empty($b['session_token'])) {
+                        $brainOk = true;
+                        session_regenerate_id(true);
+                        $_SESSION['brain_token'] = (string)$b['session_token'];
+                        $_SESSION['brain_user']  = $b['user'] ?? [];
+                        $_SESSION['user_id']     = $row['id'] ?? ($_SESSION['user_id'] ?? null);
+                        header('Location: /account/?login=1');
+                        exit;
+                    }
+                }
+            }
+            if (!$brainOk && (!$row || !password_verify($pass, (string)$row['password_hash']))) {
+                $errors[] = 'E-Mail oder Passwort ist nicht korrekt.';
+            } else {
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = (int)$row['id'];
+                header('Location: /account/?login=1');
+                exit;
+            }
+        } elseif ($action === 'logout') {
+            $_SESSION = [];
+            session_destroy();
+            header('Location: /account/?logged_out=1');
+            exit;
+        } elseif ($action === 'save_profile') {
+            $user = current_user();
+            if (!$user) {
+                $errors[] = 'Nicht eingeloggt.';
+            } else {
+                $name        = trim((string)($_POST['display_name'] ?? ''));
+                $company     = trim((string)($_POST['company'] ?? ''));
+                $street      = trim((string)($_POST['street'] ?? ''));
+                $postal_code = trim((string)($_POST['postal_code'] ?? ''));
+                $city        = trim((string)($_POST['city'] ?? ''));
+                $country     = strtoupper(trim((string)($_POST['country'] ?? 'DE')));
+
+                if ($name === '') {
+                    $errors[] = 'Name/Anzeigename darf nicht leer sein.';
+                }
+                if ($country === '' || strlen($country) > 4) {
+                    $country = 'DE';
+                }
+
+                if (!$errors) {
+                    $upd = db()->prepare('
+                        UPDATE users
+                        SET display_name = :name,
+                            company = :company,
+                            street = :street,
+                            postal_code = :postal_code,
+                            city = :city,
+                            country = :country
+                        WHERE id = :id
+                    ');
+                    $upd->execute([
+                        ':name'        => $name,
+                        ':company'     => $company !== '' ? $company : null,
+                        ':street'      => $street !== '' ? $street : null,
+                        ':postal_code' => $postal_code !== '' ? $postal_code : null,
+                        ':city'        => $city !== '' ? $city : null,
+                        ':country'     => $country,
+                        ':id'          => (int)$user['id'],
+                    ]);
+                    $messages[] = 'Kundendaten gespeichert.';
+                }
+            }
+        }
+    }
+}
+
+if (isset($_GET['registered'])) {
+    $messages[] = 'Konto erstellt. Du bist jetzt eingeloggt.';
+}
+if (isset($_GET['login'])) {
+    $messages[] = 'Erfolgreich eingeloggt.';
+}
+if (isset($_GET['logged_out'])) {
+    $messages[] = 'Du wurdest ausgeloggt.';
+}
+
+$user = current_user();
+$isAdmin = is_admin_user($user);
+$paymentCfg = is_file('/var/www/synapslabs.de/private/config/payment.php')
+    ? require '/var/www/synapslabs.de/private/config/payment.php'
+    : [];
+
+$downloads = [];
+$hasPending = false;
+if ($user) {
+    $dlStmt = db()->prepare('
+        SELECT o.order_number, o.status, o.total_cents, o.created_at,
+               p.title, p.version,
+               oi.download_token, oi.download_count, oi.max_downloads
+        FROM order_items oi
+        JOIN orders o ON o.id = oi.order_id
+        JOIN products p ON p.id = oi.product_id
+        WHERE o.user_id = :uid
+        ORDER BY o.created_at DESC, oi.id DESC
+    ');
+    $dlStmt->execute([':uid' => (int)$user['id']]);
+    $downloads = $dlStmt->fetchAll();
+
+    foreach ($downloads as $d) {
+        if ($d['status'] === 'pending' && (int)$d['total_cents'] > 0) {
+            $hasPending = true;
+            break;
+        }
+    }
+}
+$token = csrf_token();
+
+render_header('Kundenkonto — synapsLABS');
+?>
+  <main class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Kundenkonto</h2>
+        <?php if ($user): ?>
+          <div class="actions" style="margin:0;">
+            <?php if ($isAdmin): ?>
+              <a class="btn btn-primary" href="/account/admin.php">Bestellverwaltung (Admin)</a>
+            <?php endif; ?>
+            <form method="post" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
+              <input type="hidden" name="action" value="logout">
+              <button class="btn" type="submit">Logout (<?= e((string)$user['email']) ?>)</button>
+            </form>
+          </div>
+        <?php endif; ?>
+      </div>
+
+      <?php foreach ($errors as $err): ?>
+        <div class="alert alert-err"><?= e($err) ?></div>
+      <?php endforeach; ?>
+      <?php foreach ($messages as $msg): ?>
+        <div class="alert alert-ok"><?= e($msg) ?></div>
+      <?php endforeach; ?>
+
+      <?php if (!$user): ?>
+        <div class="grid">
+          <div class="panel">
+            <h3>Login</h3>
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
+              <input type="hidden" name="action" value="login">
+              <div class="field">
+                <label for="login_email">E-Mail</label>
+                <input id="login_email" type="email" name="email" required autocomplete="email">
+              </div>
+              <div class="field">
+                <label for="login_pass">Passwort</label>
+                <input id="login_pass" type="password" name="password" required autocomplete="current-password">
+              </div>
+              <button class="btn btn-primary" type="submit">Einloggen</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Neues Konto registrieren</h3>
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
+              <input type="hidden" name="action" value="register">
+              <div class="field">
+                <label for="reg_name">Name / Handle</label>
+                <input id="reg_name" type="text" name="display_name" required>
+              </div>
+              <div class="field">
+                <label for="reg_email">E-Mail</label>
+                <input id="reg_email" type="email" name="email" required autocomplete="email">
+              </div>
+              <div class="field">
+                <label for="reg_pass">Passwort (mind. 10 Zeichen)</label>
+                <input id="reg_pass" type="password" name="password" required minlength="10" autocomplete="new-password">
+              </div>
+              <button class="btn btn-primary" type="submit">Konto anlegen</button>
+            </form>
+          </div>
+        </div>
+      <?php else: ?>
+        <?php if ($hasPending && !empty($paymentCfg)): ?>
+          <div class="panel" style="margin-bottom: 24px;">
+            <h3>Zahlungshinweise (Überweisung)</h3>
+            <p class="mono" style="color: var(--muted); margin-top: 0;">
+              Empfänger: <strong style="color: var(--text);"><?= e((string)($paymentCfg['account_holder'] ?? '')) ?></strong> ·
+              Bank: <strong style="color: var(--text);"><?= e((string)($paymentCfg['bank_name'] ?? '')) ?></strong><br>
+              IBAN: <strong style="color: var(--warn);"><?= e((string)($paymentCfg['iban'] ?? '')) ?></strong> ·
+              BIC: <strong style="color: var(--text);"><?= e((string)($paymentCfg['bic'] ?? '')) ?></strong>
+            </p>
+            <p style="color: var(--muted); margin-bottom: 0;"><?= e((string)($paymentCfg['note'] ?? '')) ?></p>
+          </div>
+        <?php endif; ?>
+
+        <div class="panel" style="margin-bottom: 24px;">
+          <h3>Kundendaten &amp; Rechnungsadresse</h3>
+          <form method="post">
+            <input type="hidden" name="csrf_token" value="<?= e($token) ?>">
+            <input type="hidden" name="action" value="save_profile">
+            <div class="form-grid">
+              <div class="field">
+                <label for="p_name">Name / Handle</label>
+                <input id="p_name" type="text" name="display_name" value="<?= e((string)$user['display_name']) ?>" required>
+              </div>
+              <div class="field">
+                <label for="p_company">Firma / Studio (optional)</label>
+                <input id="p_company" type="text" name="company" value="<?= e((string)($user['company'] ?? '')) ?>">
+              </div>
+              <div class="field">
+                <label for="p_street">Straße &amp; Hausnummer</label>
+                <input id="p_street" type="text" name="street" value="<?= e((string)($user['street'] ?? '')) ?>">
+              </div>
+              <div class="field">
+                <label for="p_plz">PLZ</label>
+                <input id="p_plz" type="text" name="postal_code" value="<?= e((string)($user['postal_code'] ?? '')) ?>">
+              </div>
+              <div class="field">
+                <label for="p_city">Ort</label>
+                <input id="p_city" type="text" name="city" value="<?= e((string)($user['city'] ?? '')) ?>">
+              </div>
+              <div class="field">
+                <label for="p_country">Land (ISO)</label>
+                <input id="p_country" type="text" name="country" value="<?= e((string)($user['country'] ?? 'DE')) ?>" maxlength="4">
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Kundendaten speichern</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h3>Meine Bestellungen &amp; Downloads</h3>
+          <?php if (!$downloads): ?>
+            <p class="mono" style="color: var(--muted);">Noch keine Bestellungen vorhanden. Schau im <a href="/downloads/">Downloads-Bereich</a> vorbei.</p>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bestellnr.</th>
+                    <th>Produkt</th>
+                    <th>Status</th>
+                    <th>Downloads</th>
+                    <th>Aktion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($downloads as $d): ?>
+                    <tr>
+                      <td><?= e((string)$d['order_number']) ?></td>
+                      <td><?= e((string)$d['title']) ?> (v<?= e((string)$d['version']) ?>)</td>
+                      <td><?= e((string)$d['status']) ?></td>
+                      <td><?= (int)$d['download_count'] ?> / <?= (int)$d['max_downloads'] ?></td>
+                      <td>
+                        <?php if ($d['status'] === 'paid' && (int)$d['download_count'] < (int)$d['max_downloads']): ?>
+                          <a class="btn btn-primary" href="/downloads/download.php?token=<?= e((string)$d['download_token']) ?>">Download</a>
+                        <?php else: ?>
+                          <span style="color: var(--muted);">Wartet auf Freischaltung</span>
+                        <?php endif; ?>
+                      </td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  </main>
+<?php render_footer(); ?>

@@ -1,0 +1,14 @@
+*.bak.*
+*.bak
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+storage/
+cache/
+tmp/
+uploads/
+config.local.php
+.env
+.env.*
