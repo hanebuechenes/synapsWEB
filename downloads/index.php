@@ -14,53 +14,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'order
         $errors[] = 'Bitte zuerst einloggen oder registrieren, um Downloads zu bestellen/freizuschalten.';
     } else {
         $productId = (int)($_POST['product_id'] ?? 0);
-        $stmt = db()->prepare('SELECT id, slug, title, price_cents FROM products WHERE id = :id AND is_active = 1 LIMIT 1');
+        $stmt = db()->prepare('SELECT id, sku, slug, title, price_cents FROM products WHERE id = :id AND is_active = 1 LIMIT 1');
         $stmt->execute([':id' => $productId]);
         $prod = $stmt->fetch();
 
         if (!$prod) {
             $errors[] = 'Produkt nicht gefunden.';
         } else {
-            $priceCents = (int)$prod['price_cents'];
-            $isFree = ($priceCents === 0);
-            $userId = (string)($user['brain_user_id'] ?? $user['id'] ?? '');
-            $email  = (string)($user['email'] ?? '');
-            $bearer = isset($_SESSION['brain_token']) && is_string($_SESSION['brain_token'])
-                ? $_SESSION['brain_token']
-                : null;
+            $sku = trim((string)($prod['sku'] ?? ''));
+            if ($sku === '') {
+                $sku = trim((string)($prod['slug'] ?? ''));
+            }
 
-            $items = [[
-                'product_id' => (int)$prod['id'],
-                'slug'       => (string)($prod['slug'] ?? ''),
-                'quantity'   => 1,
-            ]];
-
-            $res = synaps_checkout_order($userId, $email, $items, $isFree, $bearer);
-
-            if (!empty($res['ok'])) {
-                $orderNum = (string)($res['data']['order']['order_number'] ?? '');
-                if ($isFree) {
-                    $messages[] = 'Download freigeschaltet! Du findest ihn jetzt in deinem Konto unter "Meine Bestellungen & Downloads".';
-                } else {
-                    $messages[] = 'Bestellung ' . ($orderNum !== '' ? $orderNum . ' ' : '') . 'angelegt (Status: pending). Nach Zahlungseingang wird der Download freigeschaltet.';
-                }
+            if ($sku === '') {
+                $errors[] = 'Produkt-SKU fehlt.';
             } else {
-                $detail = (string)($res['error'] ?? ($res['data']['error'] ?? ''));
-                error_log(sprintf(
-                    'synaps_checkout_order failed status=%s detail=%s user=%s product=%d',
-                    (string)($res['status'] ?? '?'),
-                    $detail,
-                    $userId,
-                    $productId
-                ));
-                $errors[] = 'Fehler beim Anlegen der Bestellung.' . ($detail !== '' ? ' (' . $detail . ')' : '');
+                $priceCents = (int)$prod['price_cents'];
+                $isFree = ($priceCents === 0);
+                $userId = (string)($user['brain_user_id'] ?? $user['id'] ?? '');
+                $email  = (string)($user['email'] ?? '');
+                $bearer = isset($_SESSION['brain_token']) && is_string($_SESSION['brain_token'])
+                    ? $_SESSION['brain_token']
+                    : null;
+
+                $items = [[
+                    'sku'      => $sku,
+                    'quantity' => 1,
+                ]];
+
+                $res = synaps_checkout_order($userId, $email, $items, $isFree, $bearer);
+
+                if (!empty($res['ok'])) {
+                    $orderNum = (string)($res['data']['order']['order_number'] ?? '');
+                    if ($isFree) {
+                        $messages[] = 'Download freigeschaltet! Du findest ihn jetzt in deinem Konto unter "Meine Bestellungen & Downloads".';
+                    } else {
+                        $messages[] = 'Bestellung ' . ($orderNum !== '' ? $orderNum . ' ' : '') . 'angelegt (Status: pending). Nach Zahlungseingang wird der Download freigeschaltet.';
+                    }
+                } else {
+                    $detail = (string)($res['error'] ?? ($res['data']['error'] ?? ''));
+                    error_log(sprintf(
+                        'synaps_checkout_order failed status=%s detail=%s user=%s sku=%s',
+                        (string)($res['status'] ?? '?'),
+                        $detail,
+                        $userId,
+                        $sku
+                    ));
+                    $errors[] = 'Fehler beim Anlegen der Bestellung.' . ($detail !== '' ? ' (' . $detail . ')' : '');
+                }
             }
         }
     }
 }
 
 $products = db()->query('
-    SELECT id, slug, title, category, price_cents, version
+    SELECT id, sku, slug, title, category, price_cents, version
     FROM products
     WHERE is_active = 1
     ORDER BY id ASC
