@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'order
         $errors[] = 'Bitte zuerst einloggen oder registrieren, um Downloads zu bestellen/freizuschalten.';
     } else {
         $productId = (int)($_POST['product_id'] ?? 0);
-        $stmt = db()->prepare('SELECT id, sku, slug, title, price_cents FROM products WHERE id = :id AND is_active = 1 LIMIT 1');
+        $stmt = db()->prepare('SELECT id, slug, title, price_cents FROM products WHERE id = :id AND is_active = 1 LIMIT 1');
         $stmt->execute([':id' => $productId]);
         $prod = $stmt->fetch();
 
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'order
 }
 
 $products = db()->query('
-    SELECT id, sku, slug, title, category, price_cents, version
+    SELECT id, slug, title, category, price_cents, version
     FROM products
     WHERE is_active = 1
     ORDER BY id ASC
