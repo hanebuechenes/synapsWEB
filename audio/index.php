@@ -22,7 +22,7 @@ render_header('Audio — synapsLABS');
           </article>
           <article class="card">
             <div><div class="card-tag">64 BARS · 4 SETS</div><h3>Loops</h3><p class="muted">Dub 124, Acid 131, Drone 118 und Klik 127 — direkt im Player unten rechts umschaltbar.</p></div>
-            <div class="card-foot"><a class="btn" href="/downloads/">Sample-Shop</a></div>
+            <div class="card-foot"><a class="btn" href="/downloads/?cat=SAMPLE_PACK">Sample-Shop</a></div>
           </article>
           <article class="card">
             <div><div class="card-tag">ROADMAP</div><h3>Weitere Kategorien folgen</h3><p class="muted">Field Recordings, Dub-Chords und Multi-Track-Stems werden schrittweise ergänzt.</p></div>
