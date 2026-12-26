@@ -12,3 +12,4 @@ uploads/
 config.local.php
 .env
 .env.*
+stats/

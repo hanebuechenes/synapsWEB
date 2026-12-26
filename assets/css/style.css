@@ -663,3 +663,1336 @@ textarea {
   gap: 16px;
   flex-wrap: wrap;
 }
+
+/* === synapsLABS Final Layout, Anchors & Synapse Glow === */
+html {
+  scroll-behavior: smooth;
+}
+
+.synaps-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: #060911;
+  color: #eef2ff;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  display: block;
+  width: 100%;
+  background: rgba(6, 9, 17, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.page-content-shell {
+  position: relative;
+  flex: 1 0 auto;
+  overflow: hidden;
+  isolation: isolate;
+  padding-bottom: 48px;
+  background:
+    radial-gradient(circle at 16% 10%, rgba(168, 24, 92, 0.24), transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(28, 56, 110, 0.32), transparent 48%),
+    radial-gradient(circle at 52% 72%, rgba(120, 32, 110, 0.16), transparent 55%),
+    linear-gradient(180deg, #060911 0%, #070b14 55%, #05080f 100%);
+}
+
+.synaps-neural-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.72;
+  mix-blend-mode: screen;
+}
+
+.section {
+  padding: 32px 0 24px;
+}
+
+.hero,
+.category-block,
+#ueber-uns,
+#software,
+#samples,
+#shader,
+#audio,
+#eurorack {
+  scroll-margin-top: 86px;
+}
+
+.hero {
+  margin-bottom: 24px;
+}
+
+.category-block {
+  margin-top: 30px;
+}
+
+.category-block:first-child {
+  margin-top: 0;
+}
+
+.section-head {
+  margin-bottom: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 980px) {
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: rgba(11, 15, 25, 0.84);
+  backdrop-filter: blur(6px);
+}
+
+.footer,
+.footer-shell {
+  position: relative;
+  z-index: 30;
+  display: block;
+  width: 100%;
+  margin-top: auto;
+  background: #060911;
+  border-top: 1px solid rgba(168, 24, 92, 0.38);
+  padding: 24px 0 112px;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 356px;
+}
+
+@media (max-width: 980px) {
+  .footer-inner {
+    padding-right: 0;
+  }
+  .footer,
+  .footer-shell {
+    padding-bottom: 220px;
+  }
+}
+
+.footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.footer-nav a {
+  color: #cbd5f5;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.footer-nav a:hover {
+  color: #fff;
+}
+
+/* === Bottom-Right 64-Bar Decoupled Multi-Set Synth Dock === */
+.synaps-audio-dock {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 130;
+  width: 334px;
+  max-width: calc(100vw - 20px);
+  background: rgba(8, 12, 22, 0.97);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(214, 40, 121, 0.45);
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+  color: #eef2ff;
+  font-size: 11px;
+}
+
+.synaps-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.synaps-dock-title {
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.synaps-dock-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.synaps-dock-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 5px;
+  padding: 3px 7px;
+  cursor: pointer;
+  font-size: 10.5px;
+}
+
+.synaps-dock-btn.is-active {
+  background: #a8185c;
+  border-color: #e03182;
+}
+
+.synaps-set-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.synaps-set-btn {
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5f5;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  padding: 4px 3px;
+  cursor: pointer;
+  font-size: 9.5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.synaps-set-btn.is-active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: #38bdf8;
+  color: #fff;
+  font-weight: 600;
+}
+
+.synaps-loop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.synaps-loop-btn {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5f5;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 5px 7px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.synaps-loop-btn.is-muted {
+  opacity: 0.42;
+  border-style: dashed;
+}
+
+.synaps-loop-btn.is-solo {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+  color: #fff;
+}
+
+.synaps-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+}
+
+.synaps-vol-row input[type="range"] {
+  flex: 1;
+  accent-color: #e03182;
+}
+
+/* === Anchor Scroll Fix & Footer Polish === */
+html, body {
+  overflow-x: clip !important;
+  overflow-y: auto !important;
+  scroll-behavior: smooth;
+}
+
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 120 !important;
+}
+
+.footer,
+.footer-shell {
+  padding: 24px 0 118px !important;
+  border-top: 1px solid rgba(168, 24, 92, 0.42) !important;
+  background: rgba(6, 9, 17, 0.98) !important;
+}
+
+.footer-inner {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding-right: 356px !important;
+}
+
+.footer-nav {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 14px !important;
+}
+
+.footer-nav a {
+  color: #cbd5f5 !important;
+  text-decoration: none !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.footer-nav a:hover {
+  color: #fff !important;
+  border-color: rgba(214, 40, 121, 0.55) !important;
+}
+
+@media (max-width: 980px) {
+  .footer-inner {
+    padding-right: 0 !important;
+  }
+  .footer,
+  .footer-shell {
+    padding-bottom: 230px !important;
+  }
+}
+
+/* === Fresh Header & Footer Shader Overlays === */
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 120 !important;
+  overflow: hidden;
+  background: #060911 !important;
+  border-bottom: 1px solid rgba(214, 40, 121, 0.35) !important;
+}
+
+.topbar > .wrap,
+.footer > .wrap {
+  position: relative;
+  z-index: 2;
+}
+
+.synaps-edge-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.footer {
+  position: relative !important;
+  z-index: 30 !important;
+  overflow: hidden;
+  margin-top: auto;
+  padding: 26px 0 112px !important;
+  background: #060911 !important;
+  border-top: 1px solid rgba(96, 165, 250, 0.32) !important;
+}
+
+.footer-inner {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding-right: 356px !important;
+}
+
+.footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footer-nav {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 16px !important;
+}
+
+.footer-nav a {
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+  color: #c8d4f0 !important;
+  text-decoration: none !important;
+  font-size: 13px !important;
+}
+
+.footer-nav a:hover {
+  color: #ffffff !important;
+}
+
+@media (max-width: 980px) {
+  .footer-inner {
+    padding-right: 0 !important;
+  }
+  .footer {
+    padding-bottom: 230px !important;
+  }
+}
+
+/* === Minimal/Deep Techno GLSL Edge Shaders (No Sine Waves in Body) === */
+.page-content-shell {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(168, 24, 92, 0.14), transparent 44%),
+    radial-gradient(circle at 84% 28%, rgba(28, 56, 110, 0.18), transparent 50%),
+    linear-gradient(180deg, #05080f 0%, #070b14 55%, #04070d 100%) !important;
+}
+
+.topbar,
+.footer {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate;
+}
+
+.topbar > .wrap,
+.footer > .wrap {
+  position: relative;
+  z-index: 3;
+}
+
+.synaps-edge-shader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+}
+
+.topbar::after,
+.footer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(5, 8, 15, 0.58) 0%, rgba(5, 8, 15, 0.22) 50%, rgba(5, 8, 15, 0.62) 100%);
+}
+
+/* === Single-Button 10x Edge Shader Switcher === */
+.synaps-shader-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.synaps-shader-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.synaps-shader-btn:hover {
+  border-color: rgba(224, 49, 130, 0.65);
+  background: rgba(224, 49, 130, 0.14);
+}
+
+.synaps-shader-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  opacity: 0.85;
+}
+
+/* === Index Overview + Animated Signal Matrix === */
+.index-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 980px) {
+  .index-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+.synaps-matrix-panel {
+  position: relative;
+  min-height: 210px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(214, 40, 121, 0.35);
+  background: rgba(6, 10, 19, 0.92);
+  box-shadow: inset 0 0 36px rgba(28, 56, 110, 0.28);
+}
+
+.synaps-matrix-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.synaps-matrix-hud {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  pointer-events: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.index-cat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.index-cat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: rgba(9, 13, 24, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.index-cat-row:hover,
+.index-cat-row.is-focus {
+  border-color: rgba(214, 40, 121, 0.55);
+  background: rgba(14, 19, 34, 0.94);
+  transform: translateX(3px);
+}
+
+.index-cat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.index-cat-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.index-cat-head h2 a {
+  color: #f8fafc;
+  text-decoration: none;
+}
+
+.index-cat-main p {
+  margin: 0;
+  font-size: 13.5px;
+  max-width: 72ch;
+}
+
+.index-cat-action {
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .index-cat-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* === Unified Morph Stage & Floating HUD (ISPConfig-safe, no footer box) === */
+html, body.synaps-body {
+  background: #05080f !important;
+  overflow-x: clip !important;
+}
+
+.synaps-unified-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  width: 100vw;
+  height: 100vh;
+}
+
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 120 !important;
+  overflow: visible !important;
+  background: linear-gradient(180deg, rgba(5, 8, 15, 0.78) 0%, rgba(5, 8, 15, 0.25) 100%) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.topbar .synaps-edge-shader,
+.footer .synaps-edge-shader {
+  display: none !important;
+}
+
+.page-content-shell {
+  position: relative;
+  z-index: 10;
+  background: transparent !important;
+  isolation: isolate;
+  transition: opacity 0.22s ease, filter 0.22s ease, transform 0.22s ease;
+}
+
+.page-content-shell.is-morphing {
+  opacity: 0.15;
+  filter: blur(6px);
+  transform: scale(0.992);
+}
+
+.footer {
+  position: relative !important;
+  z-index: 20 !important;
+  margin-top: auto;
+  padding: 28px 0 120px !important;
+  background: linear-gradient(180deg, rgba(5, 8, 15, 0) 0%, rgba(5, 8, 15, 0.78) 45%, rgba(5, 8, 15, 0.94) 100%) !important;
+  border-top: none !important;
+}
+
+.footer-inner {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding-right: 356px !important;
+}
+
+@media (max-width: 980px) {
+  .footer-inner {
+    padding-right: 0 !important;
+  }
+  .footer {
+    padding-bottom: 230px !important;
+  }
+}
+
+/* === True Unified Spatial HUD (No Header/Footer Bands) === */
+.topbar {
+  position: fixed !important;
+  top: 14px !important;
+  left: 14px !important;
+  right: 14px !important;
+  width: auto !important;
+  border-radius: 999px !important;
+  background: rgba(6, 9, 17, 0.58) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+.topbar .wrap.topbar-inner {
+  padding: 8px 18px !important;
+}
+
+.page-content-shell {
+  padding-top: 76px !important;
+  padding-bottom: 24px !important;
+}
+
+/* Footer komplett entkoppeln: keine Balken-Optik, keine doppelte Zeile */
+.footer {
+  position: fixed !important;
+  left: 14px !important;
+  bottom: 14px !important;
+  width: auto !important;
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(6, 9, 17, 0.55) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  z-index: 110 !important;
+}
+
+.footer .footer-meta {
+  display: none !important;
+}
+
+.footer .footer-inner {
+  padding-right: 0 !important;
+  gap: 12px !important;
+}
+
+.footer .footer-nav {
+  gap: 12px !important;
+  font-size: 11.5px !important;
+}
+
+@media (max-width: 980px) {
+  .footer {
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 196px !important;
+    border-radius: 12px !important;
+  }
+}
+
+/* Startseite: Cluster/Nodes statt schwerer Balken-Zeilen */
+.index-cat-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.index-cat-row {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  background: rgba(7, 11, 20, 0.46) !important;
+  backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 16px !important;
+}
+
+/* === Unified Morph Stage, Organic Frame & Single-Footer HUD === */
+@keyframes synapsOrganicMorph {
+  0%   { border-radius: 38px 62px 46px 54px / 54px 36px 64px 46px; }
+  33%  { border-radius: 58px 42px 64px 36px / 40px 60px 42px 58px; }
+  66%  { border-radius: 44px 56px 38px 62px / 60px 44px 54px 40px; }
+  100% { border-radius: 38px 62px 46px 54px / 54px 36px 64px 46px; }
+}
+
+@keyframes synapsEdgePulse {
+  0%, 100% { opacity: 0.38; }
+  50%      { opacity: 0.78; }
+}
+
+html,
+body.synaps-body {
+  background: #05080f !important;
+  overflow-x: clip !important;
+}
+
+.synaps-unified-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.topbar {
+  position: fixed !important;
+  top: 12px !important;
+  left: 12px !important;
+  right: 12px !important;
+  width: auto !important;
+  z-index: 120 !important;
+  border-radius: 999px !important;
+  background: rgba(6, 10, 19, 0.62) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+  overflow: visible !important;
+}
+
+.topbar .synaps-edge-shader,
+.footer .synaps-edge-shader {
+  display: none !important;
+}
+
+.page-content-shell {
+  position: relative;
+  z-index: 10;
+  background: transparent !important;
+  padding-top: 78px !important;
+  padding-bottom: 84px !important;
+  transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
+.page-content-shell.is-morphing {
+  opacity: 0.18;
+  filter: blur(5px);
+  transform: scale(0.994);
+}
+
+.page-content-shell > main.section > .wrap {
+  position: relative;
+  padding: 26px;
+  background: rgba(6, 10, 19, 0.36);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  animation: synapsOrganicMorph 24s ease-in-out infinite;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), inset 0 0 42px rgba(224, 49, 130, 0.06);
+}
+
+.synaps-matrix-panel {
+  min-height: 240px !important;
+  border-radius: 36% 64% 52% 48% / 46% 36% 64% 54% !important;
+  animation: synapsOrganicMorph 17s ease-in-out infinite;
+  border: 1px solid rgba(224, 49, 130, 0.42) !important;
+}
+
+.index-cat-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.index-cat-row {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  border-radius: 26px 34px 28px 36px / 34px 24px 36px 26px !important;
+  background: rgba(8, 13, 24, 0.46) !important;
+  backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+.index-cat-row:hover,
+.index-cat-row.is-focus {
+  border-color: rgba(244, 114, 182, 0.58) !important;
+  box-shadow: 0 0 26px rgba(224, 49, 130, 0.18), inset 0 0 18px rgba(56, 189, 248, 0.08) !important;
+}
+
+/* Einziger kompakter Footer unten links (kein Duplikat, kein Balken) */
+.footer {
+  position: fixed !important;
+  left: 12px !important;
+  bottom: 12px !important;
+  width: auto !important;
+  max-width: calc(100vw - 384px) !important;
+  padding: 8px 16px !important;
+  border-radius: 999px !important;
+  background: rgba(6, 10, 19, 0.64) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(224, 49, 130, 0.30) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+  z-index: 110 !important;
+}
+
+.footer .footer-brand .muted {
+  display: none !important;
+}
+
+.footer .footer-inner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 0 !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+}
+
+.footer .footer-nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 980px) {
+  .footer {
+    left: 10px !important;
+    right: 10px !important;
+    max-width: calc(100vw - 20px) !important;
+    bottom: 205px !important;
+    border-radius: 18px !important;
+  }
+  .page-content-shell > main.section > .wrap {
+    padding: 18px;
+  }
+}
+
+/* === Centered Neuron Soma Frame + Dark Navy/Gold Shimmer === */
+@keyframes synapsSomaShimmer {
+  0%   { stroke-dashoffset: 0; opacity: 0.55; }
+  50%  { stroke-dashoffset: -240; opacity: 0.95; }
+  100% { stroke-dashoffset: -480; opacity: 0.55; }
+}
+
+@keyframes synapsCoreBreathing {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(125, 211, 252, 0.16),
+      0 26px 90px rgba(2, 6, 16, 0.78),
+      inset 0 0 56px rgba(250, 204, 21, 0.05);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(250, 204, 21, 0.28),
+      0 30px 110px rgba(3, 10, 26, 0.86),
+      inset 0 0 72px rgba(56, 189, 248, 0.09);
+  }
+}
+
+html,
+body.synaps-body {
+  background: radial-gradient(circle at 50% 20%, #09162d 0%, #040812 62%, #020409 100%) !important;
+}
+
+.topbar {
+  background: rgba(5, 11, 24, 0.68) !important;
+  border-color: rgba(125, 211, 252, 0.20) !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 24px rgba(250, 204, 21, 0.06) !important;
+}
+
+.page-content-shell > main.section > .wrap {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 34px 32px;
+  border-radius: 56px 120px 68px 136px / 112px 58px 128px 64px !important;
+  background: linear-gradient(160deg, rgba(7, 15, 31, 0.72) 0%, rgba(4, 9, 19, 0.82) 100%) !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+  animation: synapsCoreBreathing 9s ease-in-out infinite !important;
+  overflow: hidden;
+}
+
+.synaps-neuron-contour {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.synaps-neuron-contour path.soma-outline {
+  fill: none;
+  stroke: url(#synapsGoldCyan);
+  stroke-width: 1.6;
+  stroke-dasharray: 26 10 8 10;
+  animation: synapsSomaShimmer 14s linear infinite;
+}
+
+.synaps-neuron-contour path.dendrite-ray {
+  fill: none;
+  stroke: rgba(250, 204, 21, 0.26);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.synaps-matrix-panel {
+  border-radius: 44% 56% 62% 38% / 52% 38% 62% 48% !important;
+  border-color: rgba(250, 204, 21, 0.34) !important;
+  box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.14), 0 0 28px rgba(250, 204, 21, 0.08) !important;
+}
+
+.index-cat-row {
+  border-radius: 28px 54px 32px 58px / 48px 26px 52px 30px !important;
+  background: rgba(6, 13, 27, 0.62) !important;
+  border-color: rgba(125, 211, 252, 0.16) !important;
+}
+
+.index-cat-row:hover,
+.index-cat-row.is-focus {
+  border-color: rgba(250, 204, 21, 0.62) !important;
+  box-shadow: 0 0 28px rgba(250, 204, 21, 0.14), inset 0 0 22px rgba(56, 189, 248, 0.10) !important;
+}
+
+.footer {
+  background: rgba(5, 11, 24, 0.72) !important;
+  border-color: rgba(250, 204, 21, 0.28) !important;
+}
+
+.synaps-audio-dock {
+  border-color: rgba(125, 211, 252, 0.24) !important;
+}
+
+.synaps-set-btn.is-active,
+.synaps-dock-btn.is-active {
+  background: rgba(250, 204, 21, 0.18) !important;
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  color: #fef08a !important;
+}
+
+/* === Minimal Deep Techno Precision (Fine Hairlines, Low Blur, Crisp Contrast) === */
+@keyframes synapsHairlineDash {
+  0%   { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -360; }
+}
+
+html,
+body.synaps-body {
+  background: #03060c !important;
+  color: #dbe4f0;
+}
+
+.topbar {
+  background: rgba(4, 8, 15, 0.78) !important;
+  backdrop-filter: blur(6px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: none !important;
+}
+
+.page-content-shell > main.section > .wrap {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px;
+  border-radius: 24px !important;
+  background: rgba(4, 8, 15, 0.62) !important;
+  backdrop-filter: blur(4px) !important;
+  border: 1px solid rgba(125, 211, 252, 0.14) !important;
+  box-shadow: none !important;
+  animation: none !important;
+  overflow: hidden;
+}
+
+.synaps-neuron-contour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.synaps-neuron-contour path.soma-outline {
+  fill: none;
+  stroke: rgba(125, 211, 252, 0.28);
+  stroke-width: 1;
+  stroke-dasharray: 12 10 3 10;
+  animation: synapsHairlineDash 28s linear infinite;
+}
+
+.synaps-neuron-contour path.dendrite-ray {
+  fill: none;
+  stroke: rgba(24acc15, 0.22);
+  stroke: rgba(250, 204, 21, 0.20);
+  stroke-width: 0.9;
+}
+
+.synaps-matrix-panel {
+  min-height: 240px !important;
+  border-radius: 16px !important;
+  animation: none !important;
+  background: rgba(3, 6, 12, 0.88) !important;
+  border: 1px solid rgba(125, 211, 252, 0.20) !important;
+  box-shadow: none !important;
+}
+
+.index-cat-row {
+  border-radius: 14px !important;
+  background: rgba(4, 8, 16, 0.68) !important;
+  backdrop-filter: none !important;
+  border: 1px solid rgba(148, 163, 184, 0.14) !important;
+  box-shadow: none !important;
+}
+
+.index-cat-row:hover,
+.index-cat-row.is-focus {
+  border-color: rgba(250, 204, 21, 0.55) !important;
+  background: rgba(7, 13, 25, 0.82) !important;
+  box-shadow: none !important;
+}
+
+.footer {
+  background: rgba(4, 8, 15, 0.82) !important;
+  backdrop-filter: blur(6px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow: none !important;
+}
+
+.synaps-audio-dock {
+  background: rgba(4, 8, 15, 0.88) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(148, 163, 184, 0.20) !important;
+  box-shadow: none !important;
+}
+
+.synaps-set-btn.is-active,
+.synaps-dock-btn.is-active {
+  background: rgba(250, 204, 21, 0.14) !important;
+  border-color: rgba(250, 204, 21, 0.65) !important;
+  color: #fde047 !important;
+}
+
+/* === EDM Neural Net + High-Res GLSL3D Morph Layer === */
+@keyframes synapsSoftMorph {
+  0%   { border-radius: 32px 54px 38px 58px / 48px 34px 56px 42px; }
+  50%  { border-radius: 52px 34px 56px 36px / 36px 54px 38px 52px; }
+  100% { border-radius: 32px 54px 38px 58px / 48px 34px 56px 42px; }
+}
+
+.synaps-edm-neural-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.synaps-unified-stage {
+  z-index: 0 !important;
+}
+
+.page-content-shell {
+  z-index: 10 !important;
+}
+
+.page-content-shell > main.section > .wrap {
+  border-radius: 36px !important;
+  animation: synapsSoftMorph 18s ease-in-out infinite !important;
+  background: rgba(4, 9, 19, 0.52) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(125, 211, 252, 0.18) !important;
+}
+
+.synaps-matrix-panel {
+  min-height: 260px !important;
+  border-radius: 24px !important;
+  border: 1px solid rgba(250, 204, 21, 0.28) !important;
+  background: rgba(3, 7, 15, 0.78) !important;
+}
+
+/* === Snap Header to Content Block, Hide Footer, Remove Bottom Line === */
+.topbar {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  max-width: 1120px !important;
+  width: calc(100% - 24px) !important;
+  margin: 14px auto 0 !important;
+  border-radius: 26px 26px 10px 10px !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+.page-content-shell {
+  padding-top: 0 !important;
+  padding-bottom: 48px !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+.page-content-shell > main.section,
+.page-content-shell > main.section > .wrap {
+  border-bottom: none !important;
+  box-shadow: 0 24px 70px rgba(2, 6, 16, 0.72) !important;
+}
+
+.page-content-shell > main.section > .wrap {
+  margin-top: -1px !important;
+  border-top-left-radius: 10px !important;
+  border-top-right-radius: 10px !important;
+  border-bottom-left-radius: 28px !important;
+  border-bottom-right-radius: 28px !important;
+}
+
+.page-content-shell > main.section::after,
+.page-content-shell > main.section > .wrap::after,
+.page-content-shell::after,
+hr {
+  display: none !important;
+}
+
+.footer,
+#footer {
+  display: none !important;
+}
+/* === Consolidated Frame, Centering & Support Parity === */
+html, body.synaps-body {
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  background: #03070e !important;
+  background-image: none !important;
+}
+
+body.synaps-body {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 24px 16px !important;
+  box-sizing: border-box !important;
+}
+
+body.synaps-body::before,
+body.synaps-body::after,
+.page-content-shell::before,
+.page-content-shell::after,
+.topbar::before,
+.topbar::after,
+.footer,
+#footer,
+hr {
+  display: none !important;
+  content: none !important;
+}
+
+.topbar {
+  position: relative !important;
+  width: min(1120px, 100%) !important;
+  margin: 0 auto !important;
+  padding: 12px 22px !important;
+  box-sizing: border-box !important;
+  border-radius: 24px 24px 0 0 !important;
+  background: rgba(4, 9, 18, 0.62) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(125, 211, 252, 0.34) !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  z-index: 120 !important;
+}
+
+.page-content-shell {
+  width: min(1120px, 100%) !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.page-content-shell > main.section,
+.page-content-shell > main.section > .wrap,
+.page-content-shell > main.wrap {
+  width: 100% !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+.page-content-shell > main.section {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.page-content-shell > main.section > .wrap,
+.page-content-shell > main.wrap {
+  padding: 22px 26px 26px !important;
+  border-radius: 0 0 24px 24px !important;
+  background: rgba(4, 9, 18, 0.62) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(125, 211, 252, 0.34) !important;
+  border-top: 1px solid rgba(125, 211, 252, 0.14) !important;
+  box-shadow: 0 24px 75px rgba(2, 6, 16, 0.72) !important;
+}
+
+:is(.page-content-shell > main.section > .wrap, .page-content-shell > main.wrap) :is(.card, .panel, .ticket-card) {
+  background: rgba(5, 11, 22, 0.74) !important;
+  border: 1px solid rgba(125, 211, 252, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 0 24px rgba(2, 6, 16, 0.50) !important;
+}
+
+:is(.page-content-shell > main.section > .wrap, .page-content-shell > main.wrap) :is(input[type="text"], input[type="search"], select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  background: #050b16 !important;
+  background-color: #050b16 !important;
+  color: #e6eef8 !important;
+  border: 1px solid rgba(125, 211, 252, 0.30) !important;
+  border-radius: 12px !important;
+  padding: 9px 12px !important;
+  caret-color: #facc15 !important;
+}
+
+:is(.page-content-shell > main.section > .wrap, .page-content-shell > main.wrap) textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+:is(.page-content-shell > main.section > .wrap, .page-content-shell > main.wrap) :is(button, .btn) {
+  border-radius: 12px !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  background: rgba(9, 18, 34, 0.84) !important;
+  color: #f1f5f9 !important;
+}
+
+:is(.page-content-shell > main.section > .wrap, .page-content-shell > main.wrap) :is(button, .btn):hover {
+  border-color: rgba(250, 204, 21, 0.68) !important;
+  background: rgba(250, 204, 21, 0.14) !important;
+  color: #fef08a !important;
+}
+
+.synaps-audio-dock {
+  background: rgba(4, 9, 18, 0.48) !important;
+  backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(125, 211, 252, 0.22) !important;
+}
+
+body.synaps-body > canvas,
+body.synaps-body > .synaps-edm-neural-bg,
+body.synaps-body > .synaps-unified-stage {
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+}

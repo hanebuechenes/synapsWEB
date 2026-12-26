@@ -1,63 +1,50 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../assets/layout.php';
-
 render_header('Über uns — synapsLABS');
 ?>
   <main class="section">
     <div class="wrap">
-      <div class="kicker">WER WIR SIND · PHILOSOPHIE &amp; WERKSTATT</div>
-      <h1 style="margin-top:8px;">Echte Open-Source-Hardware statt Blackbox.</h1>
-      <p class="lead">
-        Hinter <strong>synapsLABS</strong> steht handfeste Tüftelei an eigener Hardware, Firmware, DSP und Echtzeit-Visuals —
-        mit editierbaren Quelldateien, praxistauglichen Schaltungen und eigenem Systembetrieb.
-      </p>
-
-      <div class="detail-grid">
-        <div class="panel">
-          <h3>Was uns antreibt</h3>
-          <p style="color: var(--muted); margin-top: 0;">
-            Open Source bedeutet hier nicht nur eine schöne Überschrift, sondern echte Nachvollziehbarkeit:
-            KiCad-Schaltpläne und Layouts, 3D-/CAD-Teile, Firmware und Audio-/Shader-Projekte sollen sich verstehen,
-            anpassen und weiterbauen lassen.
-          </p>
-          <p style="color: var(--muted); margin-bottom: 0;">
-            Statt überladener Abhängigkeiten oder blasser Oberflächen setzen wir auf klare Signalwege, kompakte SMD-Platinen,
-            10-Pin-Eurorack-Versorgung (mit lokaler +5V-Erzeugung bei Bedarf) und kräftige Kontraste.
-          </p>
-        </div>
-
-        <div class="panel">
-          <h3>Arbeitsweise &amp; Schwerpunkte</h3>
-          <table class="spec-table">
-            <tbody>
-              <tr>
-                <th>Modular-Hardware</th>
-                <td>Eurorack-Module, VCOs, FX, Mixer, Noise, Utility &amp; DSP</td>
-              </tr>
-              <tr>
-                <th>Audio &amp; Visuals</th>
-                <td>Synthese-Engines, Sample-Workflows, GLSL-Shader &amp; interaktive Tools</td>
-              </tr>
-              <tr>
-                <th>Werkzeuge</th>
-                <td>KiCad, CAD/3D-Druck, Mikrocontroller/DSP, Linux &amp; eigene Server</td>
-              </tr>
-              <tr>
-                <th>Quellen</th>
-                <td><a href="https://github.com/hanebuechenes" target="_blank" rel="noopener">github.com/hanebuechenes</a></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="hero">
+        <div class="kicker">SYNAPSLABS · ARCHITEKTUR</div>
+        <h1>Über uns</h1>
+        <p class="lead">
+          Wir entwickeln Klang- und Bildsysteme als lebende Architektur: von C++17-Engines und
+          RMS-kalibrierten Deep-Techno-Packs über GLSL-Welten bis zum Patch-Konzept – direkt aus synapsBRAIN.
+        </p>
       </div>
-
-      <div class="actions">
-        <a class="btn btn-primary" href="/modules/">Eurorack-Module ansehen</a>
-        <a class="btn" href="/audio-visuals/">Audio &amp; Visuals</a>
-        <a class="btn" href="/downloads/">Downloads &amp; Shop</a>
-        <a class="btn" href="/legal/imprint">Impressum</a>
-      </div>
+      <section class="category-block">
+        <div class="section-head">
+          <h2>Kein Baukasten aus Konserven</h2>
+          <span class="mono muted">Self-Hosted · Deterministisch</span>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div>
+              <div class="card-tag">DSP &amp; PIPELINES</div>
+              <h3>Eigene Engines</h3>
+              <p class="muted">C++17-Shared-Objects, Audit-Pipelines und reproduzierbare Renders ohne Drittanbieter-Bloat.</p>
+            </div>
+            <div class="card-foot"><a class="btn" href="/software/">Software</a></div>
+          </article>
+          <article class="card">
+            <div>
+              <div class="card-tag">KATALOG &amp; SHOP</div>
+              <h3>synapsBRAIN Kern</h3>
+              <p class="muted">Zentrales Backend für Releases, Bestellungen, Freischaltungen und Support-Tickets.</p>
+            </div>
+            <div class="card-foot"><a class="btn" href="/downloads/">Downloads</a></div>
+          </article>
+          <article class="card">
+            <div>
+              <div class="card-tag">SUPPORT</div>
+              <h3>Direkter Draht</h3>
+              <p class="muted">Rückfragen, Bugreports und Feature-Wünsche laufen direkt über dein Konto.</p>
+            </div>
+            <div class="card-foot"><a class="btn" href="/account/tickets.php">Tickets</a></div>
+          </article>
+        </div>
+      </section>
     </div>
   </main>
 <?php render_footer(); ?>

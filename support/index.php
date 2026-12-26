@@ -76,7 +76,7 @@ render_header('synapsLABS — Support & Tickets');
       <form method="post" style="display:flex;flex-direction:column;gap:10px;">
         <input type="hidden" name="action" value="create_ticket">
         <label class="muted">Betreff
-          <input type="text" name="subject" required placeholder="z. B. Firmware-Pack / Download-Limit" style="width:100%;margin-top:4px;">
+          <input type="text" name="subject" required placeholder="z. B. Firmware-Pack / Download-Limit" style="width:100%;margin-top:4px;background:#050b16;color:#e6eef8;border:1px solid rgba(125,211,252,0.32);border-radius:12px;padding:10px 12px;caret-color:#facc15;">
         </label>
         <label class="muted">Kategorie
           <select name="category" style="width:100%;margin-top:4px;">
@@ -102,7 +102,7 @@ render_header('synapsLABS — Support & Tickets');
           </select>
         </label>
         <label class="muted">Nachricht
-          <textarea name="message" rows="5" required style="width:100%;margin-top:4px;"></textarea>
+          <textarea name="message" rows="5" required style="width:100%;margin-top:4px;min-height:112px;background:#050b16;background-color:#050b16;color:#e6eef8;border:1px solid rgba(125,211,252,0.34);border-radius:12px;padding:10px 12px;caret-color:#facc15;box-sizing:border-box;"></textarea>
         </label>
         <button class="btn" type="submit">Ticket absenden</button>
       </form>

@@ -12,6 +12,12 @@ $bearer = isset($_SESSION['brain_token']) && is_string($_SESSION['brain_token'])
     : null;
 
 $products = synaps_fetch_catalog($bearer);
+$catFilter = strtolower(trim((string)($_GET['category'] ?? '')));
+if ($catFilter !== '') {
+    $products = array_values(array_filter($products, static function ($item) use ($catFilter) {
+        return strtolower((string)($item['category'] ?? '')) === $catFilter;
+    }));
+}
 $bySku = [];
 foreach ($products as $p) {
     $skuKey = trim((string)($p['sku'] ?? ''));

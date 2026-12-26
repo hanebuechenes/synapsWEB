@@ -58,18 +58,34 @@ if ($raw === false || $code !== 200) {
 }
 
 $grant = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
-$relPath = ltrim((string)($grant['storage_path'] ?? ''), '/');
+$storagePath = trim((string)($grant['storage_path'] ?? ''));
 
-$baseDir  = realpath('/var/www/synapslabs.de/private/downloads');
-$filePath = ($baseDir !== false && $relPath !== '') ? realpath($baseDir . '/' . $relPath) : false;
+$allowedDirs = [
+    realpath('/var/www/synapslabs.de/private/downloads'),
+    realpath('/srv/synapslabs/releases'),
+];
+$allowedDirs = array_values(array_filter($allowedDirs, static fn($d) => is_string($d) && $d !== ''));
 
-if (
-    $baseDir === false ||
-    $filePath === false ||
-    !str_starts_with($filePath, $baseDir . DIRECTORY_SEPARATOR) ||
-    !is_file($filePath) ||
-    !is_readable($filePath)
-) {
+$filePath = false;
+if ($storagePath !== '') {
+    foreach ($allowedDirs as $baseDir) {
+        $candidate = str_starts_with($storagePath, '/')
+            ? realpath($storagePath)
+            : realpath($baseDir . '/' . ltrim($storagePath, '/'));
+
+        if (
+            is_string($candidate) &&
+            str_starts_with($candidate, $baseDir . DIRECTORY_SEPARATOR) &&
+            is_file($candidate) &&
+            is_readable($candidate)
+        ) {
+            $filePath = $candidate;
+            break;
+        }
+    }
+}
+
+if ($filePath === false) {
     http_response_code(404);
     exit('Datei nicht gefunden.');
 }
