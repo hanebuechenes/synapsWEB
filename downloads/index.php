@@ -95,7 +95,7 @@ ksort($catCounts);
 
 render_header('Downloads & Digitale Produkte — synapsLABS');
 ?>
-<main class="section">
+<main class="section" data-no-pjax="1" data-turbo="false">
   <div class="wrap synaps-dl-wrap">
     <div class="synaps-dl-head">
       <div>
@@ -201,11 +201,10 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
 
 <script>
 (() => {
-  const SEED = <?= json_encode($initialItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-  const CSRF = <?= json_encode($csrf, JSON_UNESCAPED_UNICODE) ?>;
-  const IS_LOGGED_IN = <?= $isLoggedIn ? 'true' : 'false' ?>;
+  var SEED = <?= json_encode($initialItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+  var CSRF = <?= json_encode($csrf, JSON_UNESCAPED_UNICODE) ?>;
+  var IS_LOGGED_IN = <?= $isLoggedIn ? 'true' : 'false' ?>;
 
-  const qp = new URLSearchParams(location.search);
   const normalizeCat = (raw) => {
     const k = String(raw || '').trim().toUpperCase().replace(/-/g, '_');
     const map = {
@@ -219,29 +218,41 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
     return map[k] || k;
   };
 
+  const readStateFromUrl = () => {
+    const qp = new URLSearchParams(location.search);
+    return {
+      license: qp.get('type') || 'all',
+      category: normalizeCat(qp.get('cat') || qp.get('category') || ''),
+      q: (qp.get('q') || '').trim(),
+      sort: qp.get('sort') || 'newest',
+      page: Math.max(1, parseInt(qp.get('page') || '1', 10) || 1),
+    };
+  };
+
   const state = {
-    license: qp.get('type') || 'all',
-    category: normalizeCat(qp.get('cat') || qp.get('category') || ''),
-    q: (qp.get('q') || '').trim(),
-    sort: qp.get('sort') || 'newest',
-    page: Math.max(1, parseInt(qp.get('page') || '1', 10) || 1),
+    ...readStateFromUrl(),
     view: localStorage.getItem('synaps_dl_view') || 'grid',
     limit: 24,
   };
 
-  const items = Array.isArray(SEED) ? SEED.slice() : [];
+  let items = Array.isArray(SEED) ? SEED.slice() : [];
+  let facets = {
+    counts: null,
+    categories: null,
+    total: null,
+    pages: null,
+  };
+  let activeController = null;
+  let apiAvailable = true;
 
-  const els = {
+  const getEls = () => ({
     search: document.getElementById('dlSearch'),
     sort: document.getElementById('dlSort'),
     cats: document.getElementById('dlCategories'),
     status: document.getElementById('dlStatus'),
     sections: document.getElementById('dlSections'),
     pagination: document.getElementById('dlPagination'),
-  };
-
-  if (els.search) els.search.value = state.q;
-  if (els.sort) els.sort.value = state.sort;
+  });
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -256,11 +267,14 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
       if (state.sort !== 'newest') p.set('sort', state.sort);
       if (state.page > 1) p.set('page', String(state.page));
       const qs = p.toString();
-      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+      const target = qs ? `?${qs}` : location.pathname;
+      if (location.pathname + location.search !== target) {
+        history.replaceState(null, '', target);
+      }
     } catch (_) {}
   };
 
-  const isFreeItem = (i) => Boolean(i && (i.is_free || i.license_type === 'free' || Number(i.price_cents ?? 0) <= 0));
+  const isFreeItem = (i) => Boolean(i && (i.is_free || i.license_type === 'free' || i.access === 'free' || Number(i.price_cents ?? 0) <= 0));
 
   const fmtPrice = (i) => {
     if (isFreeItem(i)) return '<span class="synaps-price-tag is-free">KOSTENLOS</span>';
@@ -270,8 +284,8 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
 
   const renderCard = (i) => {
     const free = isFreeItem(i);
-    const sku = i.sku || i.slug || '';
-    const cat = i.category || 'RELEASE';
+    const sku = i.sku || i.slug || i.id || '';
+    const cat = String(i.category || 'RELEASE').toUpperCase();
     const fmt = i.format ? ` · ${esc(i.format)}` : '';
     const label = free ? 'Download freischalten' : 'Jetzt bestellen';
     const btnClass = free ? 'btn ghost' : 'btn';
@@ -317,28 +331,43 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
     `;
   };
 
-  const renderCategories = (list) => {
+  const renderCategories = (els, list) => {
     if (!els.cats) return;
-    const counts = {};
-    for (const i of list) {
-      const c = String(i.category || 'RELEASE').toUpperCase();
-      counts[c] = (counts[c] || 0) + 1;
-    }
-    const keys = Object.keys(counts).sort();
-    const chips = [
-      `<button type="button" class="synaps-chip ${state.category === '' ? 'is-active' : ''}" data-cat="">Alle Kategorien (${list.length})</button>`
-    ];
-    for (const c of keys) {
-      chips.push(`<button type="button" class="synaps-chip ${state.category === c ? 'is-active' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts[c]})</button>`);
-    }
-    if (state.category && !counts[state.category]) {
-      chips.push(`<button type="button" class="synaps-chip is-active" data-cat="">Filter ${esc(state.category)} (0) ×</button>`);
+    const chips = [];
+    if (Array.isArray(facets.categories) && facets.categories.length) {
+      const totalAll = facets.counts && typeof facets.counts.all === 'number' ? facets.counts.all : list.length;
+      chips.push(`<button type="button" class="synaps-chip ${state.category === '' ? 'is-active' : ''}" data-cat="">Alle Kategorien (${totalAll})</button>`);
+      let matched = false;
+      for (const cObj of facets.categories) {
+        const slug = normalizeCat(cObj.slug || cObj.label || '');
+        const label = String(cObj.label || slug).toUpperCase();
+        const cnt = Number(cObj.count ?? 0);
+        const active = state.category === slug;
+        if (active) matched = true;
+        chips.push(`<button type="button" class="synaps-chip ${active ? 'is-active' : ''}" data-cat="${esc(slug)}">${esc(label)} (${cnt})</button>`);
+      }
+      if (state.category && !matched) {
+        chips.push(`<button type="button" class="synaps-chip is-active" data-cat="">Filter ${esc(state.category)} (0) &times;</button>`);
+      }
+    } else {
+      const counts = {};
+      for (const i of list) {
+        const c = normalizeCat(i.category || 'RELEASE') || 'RELEASE';
+        counts[c] = (counts[c] || 0) + 1;
+      }
+      chips.push(`<button type="button" class="synaps-chip ${state.category === '' ? 'is-active' : ''}" data-cat="">Alle Kategorien (${list.length})</button>`);
+      for (const c of Object.keys(counts).sort()) {
+        chips.push(`<button type="button" class="synaps-chip ${state.category === c ? 'is-active' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts[c]})</button>`);
+      }
     }
     els.cats.innerHTML = chips.join('');
   };
 
-  const render = () => {
+  const renderLocal = () => {
+    const els = getEls();
+    if (!els.sections) return;
     syncUrl();
+
     document.querySelectorAll('.synaps-tab').forEach((b) => {
       const active = b.dataset.license === state.license;
       b.classList.toggle('is-active', active);
@@ -353,19 +382,26 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
     const cAll = document.querySelector('[data-count="all"]');
     const cPaid = document.querySelector('[data-count="paid"]');
     const cFree = document.querySelector('[data-count="free"]');
-    if (cAll) cAll.textContent = String(items.length);
-    if (cPaid) cPaid.textContent = String(paidAll.length);
-    if (cFree) cFree.textContent = String(freeAll.length);
 
-    renderCategories(items);
+    if (facets.counts) {
+      if (cAll) cAll.textContent = String(facets.counts.all ?? items.length);
+      if (cPaid) cPaid.textContent = String(facets.counts.paid ?? paidAll.length);
+      if (cFree) cFree.textContent = String(facets.counts.free ?? freeAll.length);
+    } else {
+      if (cAll) cAll.textContent = String(items.length);
+      if (cPaid) cPaid.textContent = String(paidAll.length);
+      if (cFree) cFree.textContent = String(freeAll.length);
+    }
+
+    renderCategories(els, items);
 
     const q = state.q.toLowerCase();
     const filtered = items.filter((i) => {
       if (state.license === 'paid' && isFreeItem(i)) return false;
       if (state.license === 'free' && !isFreeItem(i)) return false;
-      if (state.category && String(i.category || '').toUpperCase() !== state.category) return false;
+      if (state.category && normalizeCat(i.category || '') !== state.category) return false;
       if (q) {
-        const hay = `${i.sku} ${i.title} ${i.category} ${i.format} ${i.description}`.toLowerCase();
+        const hay = `${i.sku || ''} ${i.title || ''} ${i.category || ''} ${i.format || ''} ${i.description || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -373,15 +409,17 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
 
     if (state.sort === 'price_asc') filtered.sort((a, b) => Number(a.price_cents ?? 0) - Number(b.price_cents ?? 0));
     if (state.sort === 'price_desc') filtered.sort((a, b) => Number(b.price_cents ?? 0) - Number(a.price_cents ?? 0));
-    if (state.sort === 'title_asc') filtered.sort((a, b) => String(a.title).localeCompare(String(b.title)));
+    if (state.sort === 'title_asc') filtered.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
 
-    const total = filtered.length;
-    const pages = Math.max(1, Math.ceil(total / state.limit));
+    const total = typeof facets.total === 'number' ? facets.total : filtered.length;
+    const pages = typeof facets.pages === 'number' ? Math.max(1, facets.pages) : Math.max(1, Math.ceil(filtered.length / state.limit));
     if (state.page > pages) state.page = pages;
-    const start = (state.page - 1) * state.limit;
-    const pageItems = filtered.slice(start, start + state.limit);
 
-    if (state.license === 'all' && !q && !state.category && state.page === 1) {
+    const pageItems = typeof facets.total === 'number'
+      ? filtered
+      : filtered.slice((state.page - 1) * state.limit, state.page * state.limit);
+
+    if (state.license === 'all' && !q && !state.category && state.page === 1 && typeof facets.total !== 'number') {
       const paidSec = pageItems.filter((i) => !isFreeItem(i));
       const freeSec = pageItems.filter((i) => isFreeItem(i));
       els.sections.innerHTML =
@@ -397,7 +435,7 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
         resetBtn.addEventListener('click', () => {
           state.license = 'all'; state.category = ''; state.q = ''; state.page = 1;
           if (els.search) els.search.value = '';
-          safeRender();
+          refresh(true);
         });
       }
     }
@@ -418,53 +456,131 @@ render_header('Downloads & Digitale Produkte — synapsLABS');
     }
   };
 
-  const safeRender = () => {
+  const fetchReleases = async () => {
+    if (!apiAvailable) return false;
+    if (activeController) activeController.abort();
+    activeController = new AbortController();
+
+    const params = new URLSearchParams();
+    params.set('type', state.license || 'all');
+    if (state.category) params.set('cat', state.category);
+    if (state.q) params.set('q', state.q);
+    if (state.sort && state.sort !== 'newest') params.set('sort', state.sort);
+    params.set('page', String(state.page));
+    params.set('limit', String(state.limit));
+
     try {
-      render();
+      const res = await fetch(`/api/releases.php?${params.toString()}`, {
+        signal: activeController.signal,
+        headers: { 'Accept': 'application/json' },
+        credentials: 'same-origin',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list = Array.isArray(data.releases) ? data.releases : (Array.isArray(data.items) ? data.items : null);
+      if (!list) throw new Error('Invalid releases payload');
+
+      items = list.map((row) => ({
+        id: row.id || '',
+        sku: row.sku || row.slug || row.id || '',
+        slug: row.slug || row.sku || row.id || '',
+        title: row.title || 'Release',
+        description: row.description || '',
+        category: normalizeCat(row.category || 'RELEASE') || 'RELEASE',
+        format: row.format || '',
+        price_cents: Number(row.price_cents ?? 0),
+        is_free: Boolean(row.is_free || row.access === 'free' || Number(row.price_cents ?? 0) <= 0),
+        license_type: row.license_type || (Number(row.price_cents ?? 0) <= 0 ? 'free' : 'paid'),
+      }));
+
+      facets = {
+        counts: data.counts && typeof data.counts === 'object' ? data.counts : null,
+        categories: Array.isArray(data.categories) ? data.categories : null,
+        total: typeof data.total === 'number' ? data.total : items.length,
+        pages: typeof data.pages === 'number' ? data.pages : 1,
+      };
+      return true;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return true;
+      return false;
+    }
+  };
+
+  const refresh = async (useApi = true) => {
+    const els = getEls();
+    if (els.search && document.activeElement !== els.search) els.search.value = state.q;
+    if (els.sort) els.sort.value = state.sort;
+
+    try {
+      renderLocal();
+      if (useApi && apiAvailable) {
+        const ok = await fetchReleases();
+        if (ok) renderLocal();
+      }
     } catch (err) {
       console.error('synaps downloads render error:', err);
       if (els.status) els.status.textContent = 'Render-Fehler: ' + (err && err.message ? err.message : String(err));
     }
   };
 
-  document.querySelectorAll('.synaps-tab').forEach((btn) => {
-    btn.addEventListener('click', () => { state.license = btn.dataset.license; state.page = 1; safeRender(); });
-  });
-  document.querySelectorAll('.synaps-view-btn').forEach((btn) => {
-    btn.addEventListener('click', () => { state.view = btn.dataset.view; localStorage.setItem('synaps_dl_view', state.view); safeRender(); });
-  });
-  if (els.cats) {
-    els.cats.addEventListener('click', (e) => {
-      const chip = e.target.closest('.synaps-chip');
-      if (!chip) return;
-      state.category = chip.dataset.cat || '';
-      state.page = 1;
-      safeRender();
+  const bindEvents = () => {
+    const root = document.querySelector('.synaps-dl-wrap');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    document.querySelectorAll('.synaps-tab').forEach((btn) => {
+      btn.addEventListener('click', () => { state.license = btn.dataset.license || 'all'; state.page = 1; refresh(true); });
     });
-  }
-  if (els.pagination) {
-    els.pagination.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-page]');
-      if (!btn) return;
-      state.page = Number(btn.dataset.page) || 1;
-      safeRender();
+    document.querySelectorAll('.synaps-view-btn').forEach((btn) => {
+      btn.addEventListener('click', () => { state.view = btn.dataset.view || 'grid'; localStorage.setItem('synaps_dl_view', state.view); renderLocal(); });
     });
-  }
-  if (els.sort) els.sort.addEventListener('change', () => { state.sort = els.sort.value; state.page = 1; safeRender(); });
-  let t = null;
-  if (els.search) {
-    els.search.addEventListener('input', () => {
-      clearTimeout(t);
-      t = setTimeout(() => { state.q = els.search.value.trim(); state.page = 1; safeRender(); }, 180);
-    });
-  }
+    const els = getEls();
+    if (els.cats) {
+      els.cats.addEventListener('click', (e) => {
+        const chip = e.target.closest('.synaps-chip');
+        if (!chip) return;
+        state.category = normalizeCat(chip.dataset.cat || '');
+        state.page = 1;
+        refresh(true);
+      });
+    }
+    if (els.pagination) {
+      els.pagination.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-page]');
+        if (!btn) return;
+        state.page = Number(btn.dataset.page) || 1;
+        refresh(true);
+      });
+    }
+    if (els.sort) els.sort.addEventListener('change', () => { state.sort = els.sort.value; state.page = 1; refresh(true); });
+    let t = null;
+    if (els.search) {
+      els.search.addEventListener('input', () => {
+        clearTimeout(t);
+        t = setTimeout(() => { state.q = els.search.value.trim(); state.page = 1; refresh(true); }, 180);
+      });
+    }
+  };
+
+  const boot = () => {
+    Object.assign(state, readStateFromUrl());
+    bindEvents();
+    refresh(true);
+  };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', safeRender, { once: true });
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
   } else {
-    safeRender();
+    boot();
   }
-  window.addEventListener('pageshow', safeRender);
+  window.addEventListener('pageshow', boot);
+  window.__synapsDownloadsBoot = boot;
+  window.addEventListener('popstate', boot);
+  document.addEventListener('synaps:route-change', boot);
+  setTimeout(() => {
+    const sec = document.getElementById('dlSections');
+    if (sec && !sec.innerHTML.trim()) boot();
+  }, 120);
 })();
 </script>
 <?php

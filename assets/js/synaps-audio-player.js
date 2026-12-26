@@ -775,7 +775,7 @@
 
   // --- 4. SOFT-NAVIGATION (OHNE /account/ & LOGOUT) ---
   const isSoftLink = (a) => {
-    if (!a || a.target === '_blank' || a.hasAttribute('download')) return false;
+    if (!a || a.target === '_blank' || a.hasAttribute('download') || a.hasAttribute('data-no-pjax') || a.getAttribute('data-turbo') === 'false') return false;
     const raw = a.getAttribute('href') || '';
     if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('javascript:')) return false;
     const url = new URL(a.href, window.location.origin);
@@ -800,6 +800,13 @@
       if (doc.title) document.title = doc.title;
       if (push) history.pushState({ url: urlStr }, '', urlStr);
       window.scrollTo({ top: 0, behavior: 'instant' });
+      const inlineScripts = curShell.querySelectorAll('script:not([src])');
+      for (const s of inlineScripts) {
+        const code = s.textContent || '';
+        if (!code.trim()) continue;
+        try { (0, eval)(code); } catch (err) { console.error('synaps softnav script error:', err); }
+      }
+      document.dispatchEvent(new Event('synaps:route-change'));
       initBrain3D();
       mountNeuronContour();
     } catch (_) { window.location.href = urlStr; }
